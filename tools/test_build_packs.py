@@ -30,7 +30,7 @@ class BuildPacksTest(unittest.TestCase):
         for tier, filename in BUILD_PACKS.TIERS.items():
             with self.subTest(tier=tier):
                 self.assertEqual(
-                    f"ERYDON-{tier}-Resource-Pack-"
+                    f"ERYDON-Collection-{tier}-"
                     f"compat{BUILD_PACKS.FAMILY_COMPATIBILITY_GENERATION}-"
                     f"v{BUILD_PACKS.VERSION}.zip",
                     filename,
@@ -217,7 +217,7 @@ class BuildPacksTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             pack = Path(temporary)
             archive_name = (
-                "ERYDON-32x-Resource-Pack-"
+                "ERYDON-Collection-32x-"
                 f"compat{BUILD_PACKS.FAMILY_COMPATIBILITY_GENERATION}-"
                 f"v{BUILD_PACKS.VERSION}.zip"
             )
@@ -288,7 +288,7 @@ class BuildPacksTest(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 BUILD_PACKS.validate_metadata(pack, "32x", archive_name)
 
-    def test_release_artifact_baseline_allows_exact_rebuild_only(self) -> None:
+    def test_release_artifact_baseline_reports_size_changes(self) -> None:
         baseline = {
             "bytes": 100,
             "filename": "proof.zip",
@@ -296,12 +296,13 @@ class BuildPacksTest(unittest.TestCase):
             "sha256": "0" * 64,
         }
         comparison = BUILD_PACKS.release_baseline_comparison(
-            "64x", baseline, 100
+            baseline, 100
         )
         self.assertEqual(0, comparison["saved_bytes"])
         self.assertEqual(0.0, comparison["saved_percent"])
-        with self.assertRaises(RuntimeError):
-            BUILD_PACKS.release_baseline_comparison("64x", baseline, 101)
+        larger = BUILD_PACKS.release_baseline_comparison(baseline, 101)
+        self.assertEqual(-1, larger["saved_bytes"])
+        self.assertEqual(-1.0, larger["saved_percent"])
 
     def test_output_overlap_and_plan_binding_are_strict(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

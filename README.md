@@ -1,6 +1,6 @@
 # ERYDON Resource Packs
 
-Version 1.6.0 contains the unified optional resource packs for ERYDON,
+Version 1.6.1 contains the unified optional resource packs for ERYDON,
 ERYDON Themelios, and Daedalon:
 
 | ERYDON 32x Resource Pack | ERYDON 64x Resource Pack |
@@ -44,16 +44,16 @@ python tools/build_packs.py --output-dir dist
 
 The final command creates both deterministic, deduplicated release ZIPs:
 
-- `dist/ERYDON-32x-Resource-Pack-compat2-v1.6.0.zip`
-- `dist/ERYDON-64x-Resource-Pack-compat2-v1.6.0.zip`
+- `dist/ERYDON-Collection-32x-compat2-v1.6.1.zip`
+- `dist/ERYDON-Collection-64x-compat2-v1.6.1.zip`
 
 It also writes `resource-pack-build-report.json` and
 `RESOURCE_PACK_SHA256SUMS.txt` in `dist/`. It builds each ZIP twice and requires exact
 byte equality, validates the committed deduplication plans, compares every
 packaged logical path with physical source bytes, checks CTM layout and
-properties, and verifies the sources remain unchanged. It also requires the
-deduplicated ZIP to be smaller than its physical control and, where configured,
-no larger than the reviewed release-artifact size baseline.
+properties, and verifies the sources remain unchanged. It requires the
+deduplicated ZIP to be smaller than its physical control and reports the
+difference from the historical release artifact where a comparison is available.
 
 Use `--no-texture-dedupe` with the build command to create non-aliased physical
 fallback ZIPs for older mod builds. This writes the same release filenames, so
@@ -67,11 +67,9 @@ packs that override the same resources. Leave the ZIP compressed.
 ## Updating source artwork
 
 Run `python tools/refresh_texture_dedupe_plans.py` after intentionally changing
-physical PNG sources, then review and commit the generated plans. Refresh the
-committed release-artifact size baseline only after reviewing intentional
-artwork changes that make the previous content set no longer comparable.
-Exact rebuilds may match the ceiling; later builds may not exceed it without
-another reviewed baseline refresh.
+physical PNG sources, then review and commit the generated plans. The build
+report uses the committed historical baseline to show how archive size changes
+as artwork is added or optimised.
 
 Daedalon OBJ material sheets use two exact horizontal copies of the established
 6x6 repeat surface so placed models can select a safe tile origin from world

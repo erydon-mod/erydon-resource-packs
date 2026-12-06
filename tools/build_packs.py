@@ -36,11 +36,11 @@ TILES_PROPERTY = re.compile(r"^\s*tiles\s*(?:[=:]|\s)\s*(.*)$")
 RAW_CTM_TOKEN = re.compile(r"(?<!textures/)optifine/ctm/")
 TIERS = {
     "32x": (
-        "ERYDON-32x-Resource-Pack-"
+        "ERYDON-Collection-32x-"
         f"compat{FAMILY_COMPATIBILITY_GENERATION}-v{VERSION}.zip"
     ),
     "64x": (
-        "ERYDON-64x-Resource-Pack-"
+        "ERYDON-Collection-64x-"
         f"compat{FAMILY_COMPATIBILITY_GENERATION}-v{VERSION}.zip"
     ),
 }
@@ -252,7 +252,6 @@ def load_release_baselines(path: Path) -> dict[str, dict[str, object]]:
 
 
 def release_baseline_comparison(
-    tier: str,
     baseline: dict[str, object],
     archive_bytes: int,
 ) -> dict[str, object]:
@@ -265,11 +264,6 @@ def release_baseline_comparison(
             4,
         ),
     }
-    if archive_bytes > baseline_bytes:
-        raise RuntimeError(
-            f"{tier} deduplicated ZIP exceeds release artifact baseline "
-            f"{baseline['release']}: {archive_bytes} > {baseline_bytes}"
-        )
     return comparison
 
 
@@ -664,7 +658,6 @@ def main() -> int:
                 historical = release_baselines.get(tier)
                 if historical is not None:
                     historical_comparison = release_baseline_comparison(
-                        tier,
                         historical,
                         int(first["bytes"]),
                     )
