@@ -18657,7 +18657,7 @@
       "specular"
     ],
     "inventory_config_sha256": "40ce033e0c62570150a1010d6ff4c427e3386414f0dda5200ad83279a7b99169",
-    "inventory_sha256": "19464abbffef3f2d9b5baa97e0b1d561d68557395930b9eec03d0edf4b9683b6",
+    "inventory_sha256": "7506152a9b43d2ff21fe80f62673fdf582d1c93b1278eb32d12c6ae57c6a5c23",
     "kind": "generated_texture_alias_plan",
     "method": "virtual-alias",
     "source": "unified-32x",
