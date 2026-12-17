@@ -1,7 +1,7 @@
 ERYDON 64x Resource Pack
 ========================
 
-Release file: ERYDON-Collection-64x-compat2-v1.6.1.zip
+Release file: ERYDON-Collection-64x-compat2-v1.7.0.zip
 
 This is the unified 64x visual pack for ERYDON, ERYDON Themelios and Daedalon.
 It works with any compatible subset of those mods and contains detailed

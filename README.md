@@ -1,6 +1,6 @@
 # ERYDON Resource Packs
 
-Version 1.6.1 contains the unified optional resource packs for ERYDON,
+Version 1.7.0 contains the unified optional resource packs for ERYDON,
 ERYDON Themelios, and Daedalon:
 
 | ERYDON 32x Resource Pack | ERYDON 64x Resource Pack |
@@ -44,8 +44,8 @@ python tools/build_packs.py --output-dir dist
 
 The final command creates both deterministic, deduplicated release ZIPs:
 
-- `dist/ERYDON-Collection-32x-compat2-v1.6.1.zip`
-- `dist/ERYDON-Collection-64x-compat2-v1.6.1.zip`
+- `dist/ERYDON-Collection-32x-compat2-v1.7.0.zip`
+- `dist/ERYDON-Collection-64x-compat2-v1.7.0.zip`
 
 It also writes `resource-pack-build-report.json` and
 `RESOURCE_PACK_SHA256SUMS.txt` in `dist/`. It builds each ZIP twice and requires exact
