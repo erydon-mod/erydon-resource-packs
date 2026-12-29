@@ -122,14 +122,7 @@ class BuildPacksTest(unittest.TestCase):
     def test_ctm_layout_requires_one_texture_rooted_png_tree(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             pack = Path(temporary)
-            raw = (
-                pack
-                / "assets"
-                / "minecraft"
-                / "optifine"
-                / "ctm"
-                / "proof"
-            )
+            raw = pack / "assets/minecraft/synapheia/erydon/proof"
             textures = (
                 pack
                 / "assets"
@@ -169,6 +162,22 @@ class BuildPacksTest(unittest.TestCase):
             self.assertEqual(1, result["property_files"])
             self.assertEqual(1, result["tile_references"])
             self.assertEqual(1, result["texture_pngs"])
+
+            for root in ("minecraft/optifine/ctm", "other/mcpatcher/ctm", "other/synapheia/erydon",
+                         "minecraft/synapheia/erydon_extra"):
+                with self.subTest(root=root):
+                    stray = pack / "assets" / root / "foreign.properties"
+                    stray.parent.mkdir(parents=True)
+                    stray.write_bytes(properties.read_bytes())
+                    with self.assertRaisesRegex(RuntimeError, "Public CTM|Unexpected Synapheia"):
+                        BUILD_PACKS.validate_ctm_layout(pack)
+                    stray.unlink()
+            for root in ("minecraft/optifine/ctm", "other/mcpatcher/ctm"):
+                mirrored = pack / "assets" / root / "0.png"
+                mirrored.write_bytes(b"png")
+                with self.assertRaisesRegex(RuntimeError, "Mirrored"):
+                    BUILD_PACKS.validate_ctm_layout(pack)
+                mirrored.unlink()
 
             raw_png = raw / "0.png"
             raw_png.write_bytes(b"png")

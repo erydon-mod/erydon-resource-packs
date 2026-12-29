@@ -21,13 +21,13 @@ if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", VERSION):
         f"VERSION must be a full semantic version (for example 1.6.0): {VERSION!r}"
     )
 FAMILY_ASSET_GENERATION = 2
-FAMILY_COMPATIBILITY_GENERATION = 2
+FAMILY_COMPATIBILITY_GENERATION = 3
 COMPATIBILITY_MARKER = Path("assets/erydon/erydon_collection_pack.json")
 FIXED_TIMESTAMP = (1980, 1, 1, 0, 0, 0)
 ARCHIVE_COMPRESSION = zipfile.ZIP_DEFLATED
 ARCHIVE_COMPRESSION_LEVEL = 6
 ROOT_FILES = {"LICENSE.txt", "README.txt", "pack.mcmeta", "pack.png"}
-RAW_CTM_ROOT = Path("assets/minecraft/optifine/ctm")
+RULE_ROOT = Path("assets/minecraft/synapheia/erydon")
 TEXTURE_CTM_ROOT = Path("assets/minecraft/textures/optifine/ctm")
 SHARED_NATIVE_OVERLAY_ROOT = Path(
     "assets/minecraft/textures/optifine/ctm/overlay"
@@ -146,9 +146,16 @@ def properties_proof(pack_root: Path) -> dict[str, object]:
 
 
 def validate_ctm_layout(pack_root: Path) -> dict[str, int]:
-    raw_root = pack_root / RAW_CTM_ROOT
+    rule_root = pack_root / RULE_ROOT
+    # Keep both the native rules and their Collection replacements private.
+    public = [root for engine in ("optifine", "mcpatcher")
+              for root in pack_root.glob(f"assets/*/{engine}/ctm")]
+    for root in public:
+        leaked = next(root.rglob("*.properties"), None)
+        if leaked is not None:
+            raise RuntimeError(f"Public CTM rule in Collection pack: {leaked}")
     texture_root = pack_root / TEXTURE_CTM_ROOT
-    raw_pngs = sorted(raw_root.rglob("*.png"))
+    raw_pngs = sorted(path for root in [rule_root, *public] for path in root.rglob("*.png"))
     if raw_pngs:
         sample = raw_pngs[0].relative_to(pack_root).as_posix()
         raise RuntimeError(
@@ -156,9 +163,12 @@ def validate_ctm_layout(pack_root: Path) -> dict[str, int]:
             f"{len(raw_pngs)} files, first {sample}"
         )
 
-    properties = sorted(raw_root.rglob("*.properties"))
+    properties = sorted(rule_root.rglob("*.properties"))
+    for path in pack_root.glob("assets/*/synapheia/**/*.properties"):
+        if not path.is_relative_to(rule_root):
+            raise RuntimeError(f"Unexpected Synapheia rule location: {path}")
     if not properties:
-        raise RuntimeError(f"No CTM properties found in {raw_root}")
+        raise RuntimeError(f"No Synapheia rules found in {rule_root}")
     texture_pngs = sorted(texture_root.rglob("*.png"))
     if not texture_pngs:
         raise RuntimeError(f"No texture-rooted CTM PNGs found in {texture_root}")
@@ -168,7 +178,12 @@ def validate_ctm_layout(pack_root: Path) -> dict[str, int]:
     raw_references: list[str] = []
     unsupported: list[str] = []
     for property_path in properties:
-        text = property_path.read_bytes().decode("iso-8859-1")
+        data = property_path.read_bytes()
+        if data.startswith(b"\xef\xbb\xbf"):
+            raise RuntimeError(f"UTF-8 BOM in Synapheia rule: {property_path}")
+        text = re.sub(r"\\\r?\n[ \t]*", " ", data.decode("iso-8859-1"))
+        if not any(TILES_PROPERTY.match(line) for line in text.splitlines()):
+            raise RuntimeError(f"Missing tiles in Synapheia rule: {property_path}")
         for line in text.splitlines():
             match = TILES_PROPERTY.match(line)
             if match is None:

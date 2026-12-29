@@ -1,7 +1,7 @@
 ERYDON 64x Resource Pack
 ========================
 
-Release file: ERYDON-Collection-64x-compat2-v1.7.0.zip
+Release file: ERYDON-Collection-64x-compat3-v1.7.1.zip
 
 This is the unified 64x visual pack for ERYDON, ERYDON Themelios and Daedalon.
 It works with any compatible subset of those mods and contains detailed
@@ -13,7 +13,7 @@ Compatibility
 
 - Minecraft 1.20.1 through 1.21.1 resource-pack formats
 - Any compatible subset of ERYDON, ERYDON Themelios and Daedalon
-- Family compatibility generation 2 (`compat2`)
+- Family compatibility generation 3 (`compat3`)
 - Deduplicated ZIPs require a resolver-capable ERYDON family mod build
 - Synapheia connected textures are built into compatible ERYDON family mods
 - Indium may be needed when Sodium is installed
@@ -31,10 +31,10 @@ Notes
 
 - Unused mod namespaces are harmless.
 - The shared 64x overlay colour, normal and specular set is supplied by the mods.
-- Existing OptiFine-format CTM property files are retained byte-for-byte for Synapheia.
+- Synapheia rules live under assets/minecraft/synapheia/erydon/.
 - Intentional native-only oil, flame and effect textures remain in the mods.
 - Normal and specular alpha channels contain material data and are preserved.
-- A non-aliased physical fallback ZIP remains available for older mod builds.
+- A non-aliased physical fallback ZIP remains available for matching compat3 builds.
 
 Licence
 -------
