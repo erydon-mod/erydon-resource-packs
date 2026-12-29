@@ -714,6 +714,11 @@ def attach_known_references(
         ):
             namespace = parts[1]
             namespace_relative = PurePosixPath(*parts[2:])
+            # Relative Synapheia tile IDs still refer to the original atlas directories.
+            if namespace == "minecraft" and namespace_relative.is_relative_to("synapheia/erydon"):
+                namespace_relative = PurePosixPath("optifine/ctm") / namespace_relative.relative_to("synapheia/erydon")
+            elif namespace == "minecraft" and namespace_relative.is_relative_to("synapheia/themelios"):
+                namespace_relative = PurePosixPath("optifine/ctm") / namespace_relative.relative_to("synapheia")
             properties_by_parent.setdefault(
                 (namespace, namespace_relative.parent.as_posix()), []
             ).append(relative_reference)

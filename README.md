@@ -1,6 +1,6 @@
 # ERYDON Resource Packs
 
-Version 1.7.0 contains the unified optional resource packs for ERYDON,
+Version 1.7.1 contains the unified optional resource packs for ERYDON,
 ERYDON Themelios, and Daedalon:
 
 | ERYDON 32x Resource Pack | ERYDON 64x Resource Pack |
@@ -23,11 +23,23 @@ The single shared 64x overlay colour, normal, and specular set is supplied by
 the family mods and is deliberately not overridden by either resource-pack ZIP.
 
 The current packs target Minecraft 1.20.1 through 1.21.1 resource-pack formats.
-The `compat2` filename component and pack marker identify family compatibility
-generation 2 independently from this pack's semantic release version.
+The `compat3` filename component and pack marker identify family compatibility
+generation 3 independently from this pack's semantic release version.
+The asset format remains at generation 2. Use matching compat3 packs and mods
+together because compat2 packs store their connected texture rules elsewhere.
 Deduplicated ZIPs require resolver-capable ERYDON family mod builds with the
 matching family generation. A LabPBR-compatible shader is needed for the full
 material effect.
+
+## Synapheia rules
+
+These packs replace ERYDON rules under `assets/minecraft/synapheia/erydon/`.
+Themelios reads its own native rules under `assets/minecraft/synapheia/themelios/`.
+Higher-resolution artwork still uses the existing block atlas and texture paths.
+When migrating custom packs, move only the corresponding `.properties` files
+from `assets/minecraft/optifine/ctm/` or its `themelios/` subfolder. Preserve
+relative paths and remove any old copies of the migrated rules so external
+connected-texture engines cannot discover them.
 
 ## Validate and build
 
@@ -44,8 +56,8 @@ python tools/build_packs.py --output-dir dist
 
 The final command creates both deterministic, deduplicated release ZIPs:
 
-- `dist/ERYDON-Collection-32x-compat2-v1.7.0.zip`
-- `dist/ERYDON-Collection-64x-compat2-v1.7.0.zip`
+- `dist/ERYDON-Collection-32x-compat3-v1.7.1.zip`
+- `dist/ERYDON-Collection-64x-compat3-v1.7.1.zip`
 
 It also writes `resource-pack-build-report.json` and
 `RESOURCE_PACK_SHA256SUMS.txt` in `dist/`. It builds each ZIP twice and requires exact
@@ -56,7 +68,7 @@ deduplicated ZIP to be smaller than its physical control and reports the
 difference from the historical release artifact where a comparison is available.
 
 Use `--no-texture-dedupe` with the build command to create non-aliased physical
-fallback ZIPs for older mod builds. This writes the same release filenames, so
+fallback ZIPs for matching compat3 builds. This writes the same release filenames, so
 use a separate output directory when retaining both modes.
 
 The authored `packs/` directories are source material. Build installable ZIPs

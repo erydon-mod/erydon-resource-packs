@@ -300,7 +300,7 @@ def generate_tier(tier: str, source_root: Path) -> None:
         / "ctm"
     )
     ctm_property_root = (
-        pack_root / "assets" / "minecraft" / "optifine" / "ctm"
+        pack_root / "assets" / "minecraft" / "synapheia" / "erydon"
     )
     block_texture_root = pack_root / "assets" / "erydon" / "textures" / "block"
 
@@ -408,7 +408,7 @@ def validate_tier(tier: str) -> None:
         / "ctm"
     )
     ctm_property_root = (
-        pack_root / "assets" / "minecraft" / "optifine" / "ctm"
+        pack_root / "assets" / "minecraft" / "synapheia" / "erydon"
     )
     block_texture_root = pack_root / "assets" / "erydon" / "textures" / "block"
     atlas_path = pack_root / "assets" / "minecraft" / "atlases" / "blocks.json"

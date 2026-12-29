@@ -22,12 +22,14 @@ class ConnectedTextureMatchesTest(unittest.TestCase):
     def test_material_rules_cover_stairs_and_walls_in_both_packs(self):
         by_tier = {}
         for tier in ("32x", "64x"):
-            root = PACKS / tier / "assets/minecraft/optifine/ctm"
+            root = PACKS / tier / "assets/minecraft/synapheia/erydon"
             matches = by_tier[tier] = {}
             covered = set()
             for path in root.rglob("*.properties"):
                 rule = properties(path)
                 ids = frozenset(rule["matchBlocks"].split())
+                self.assertTrue(ids, path)
+                self.assertTrue(all(block.startswith("erydon:") for block in ids), path)
                 matches[path.relative_to(root)] = ids
                 for block in ids:
                     self.assertNotRegex(block, r"_(herringbone|weave)_(bronze|grout)_alcove_georgian$", path)
