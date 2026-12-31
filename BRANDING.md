@@ -1,8 +1,17 @@
 # Portorium branding
 
 The polished stone plaques, metal inlays and Cinzel lettering form the shared
-ERYDON family branding. Wide spaces use the full logo; compact square slots use
-the emblem. The 32x and 64x resource packs retain separate resolution lettering.
+ERYDON family branding.
+
+Use the full name plaque wherever someone could first encounter a mod or pack.
+This includes project lists on CurseForge and Modrinth. For square slots, use
+the approved full logo with transparent padding so both ends remain visible.
+Keep the distinct 32x and 64x lettering on the resource packs.
+
+Reserve the emblem for places the user can reach only after seeing the
+product identified. Allow a rare exception if the full logo would genuinely
+be lost at the displayed size. Check the actual crop and try a better fit
+first. Keep a readable name alongside the artwork wherever possible.
 
 ## Written names
 
@@ -51,11 +60,12 @@ continue to apply.
 
 ## Branding validation
 
-Use the approved animated full logo for wide README and custom GUI headers,
-and the animated emblem for compact custom GUI slots wherever animation is
-supported. Keep static square emblems in standard Fabric, Mod Menu and resource-
-pack selection slots. Preserve aspect ratio and the approved playback timing.
-Use purpose-sized 8-bit runtime exports; keep full-resolution artwork masters
+Check the logo at its displayed size, including in lists. Treat Mod Menu and
+the resource-pack selector as possible first encounters. Animate both full
+logos and emblems wherever supported. Use a still only for static displays.
+Preserve aspect ratio and timing. Current asset hashes verify the shipped
+files. Review the choice of artwork separately using the rule above.
+Use purpose-sized 8-bit runtime exports and keep full-resolution masters
 outside runtime resource directories. Documentation GIFs stay in `docs/branding`.
 
 Run `python -B tools/audit_branding.py` for the portable source audit. Its
