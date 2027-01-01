@@ -27,7 +27,9 @@ FIXED_TIMESTAMP = (1980, 1, 1, 0, 0, 0)
 ARCHIVE_COMPRESSION = zipfile.ZIP_DEFLATED
 ARCHIVE_COMPRESSION_LEVEL = 6
 BLOCK_ATLAS = "assets/minecraft/atlases/blocks.json"
-MODERN_TARGET = "26.4.1"
+EXACT_TARGET = "26.4.1"
+MODERN_TARGET = "modern"
+MODERN_MIN = [75, 0]  # Minecraft 1.21.11
 MODERN_FORMAT = [104, 0]  # version.json pack_version.resource_major / resource_minor
 ROOT_FILES = {"LICENSE.txt", "README.txt", "pack.mcmeta", "pack.png"}
 RULE_ROOT = Path("assets/minecraft/synapheia/erydon")
@@ -506,10 +508,10 @@ def target_overrides(pack_root: Path, target: str) -> dict[str, bytes]:
         raise RuntimeError("Expected the authored 1.20.1 through 1.21.1 range")
     if target == "1.21.1":
         return {}
-    if target != MODERN_TARGET:
+    if target not in (EXACT_TARGET, MODERN_TARGET):
         raise ValueError(target)
 
-    # 26.4.1 separates the item atlas and uses client item definitions from
+    # Use the native item atlas layout and client item definitions from
     # the mods. These packs only replace item PNGs, never model bindings.
     for pattern in ("items", "models/item", "atlases/items.json"):
         if any((pack_root / "assets").glob(f"*/{pattern}")):
@@ -527,13 +529,16 @@ def target_overrides(pack_root: Path, target: str) -> dict[str, bytes]:
         return (json.dumps(document, indent=2) + "\n").encode("utf-8")
 
     readme = (pack_root / "README.txt").read_text(encoding="utf-8")
+    shared = target == MODERN_TARGET
+    compatibility = ("1.21.11 through 26.4.1 resource-pack formats 75.0–104.0"
+                     if shared else "26.4.1 resource-pack format 104.0")
     readme = readme.replace("1.20.1 through 1.21.1 resource-pack formats",
-                            "26.4.1 resource-pack format 104.0")
+                            compatibility)
     readme = readme.replace("- Indium may be needed when Sodium is installed\n", "")
     return {
         "pack.mcmeta": encode({"pack": {
             "description": pack["description"],
-            "min_format": MODERN_FORMAT,
+            "min_format": MODERN_MIN if shared else MODERN_FORMAT,
             "max_format": MODERN_FORMAT,
         }}),
         BLOCK_ATLAS: encode(atlas),
@@ -613,8 +618,8 @@ def inspect_archive(pack_root: Path, files: list[Path], archive_path: Path,
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output-dir", type=Path, required=True)
-    parser.add_argument("--target", choices=["1.21.1", MODERN_TARGET], default="1.21.1",
-                        help="Keep the original 15–34 build or emit a 26.4.1 subdirectory.")
+    parser.add_argument("--target", choices=["1.21.1", MODERN_TARGET, EXACT_TARGET], default="1.21.1",
+                        help="Default 15–34, shared modern 75.0–104.0, or the 26.4.1-only build.")
     parser.add_argument(
         "--texture-dedupe",
         action=argparse.BooleanOptionalAction,
@@ -641,8 +646,8 @@ def main() -> int:
                 f"Output directory must not overlap authored {tier} sources: "
                 f"{output_dir}"
             )
-    if args.target == MODERN_TARGET:
-        output_dir = (output_dir / MODERN_TARGET).resolve()
+    if args.target in (MODERN_TARGET, EXACT_TARGET):
+        output_dir = (output_dir / args.target).resolve()
         for tier in TIERS:
             if paths_overlap(output_dir, (repo_root / "packs" / tier).resolve()):
                 raise RuntimeError(f"Target directory overlaps authored sources: {output_dir}")

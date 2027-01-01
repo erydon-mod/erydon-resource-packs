@@ -79,18 +79,36 @@ class BuildPacksTest(unittest.TestCase):
             self.assertEqual(sources, json.loads(changes[atlas])["sources"])
             self.assertEqual(before, (root / "pack.mcmeta").read_bytes())
 
+    def test_shared_pack_range_and_unchanged_atlas(self):
+        for tier in BUILD_PACKS.TIERS:
+            with self.subTest(tier=tier):
+                root = BUILD_PACKS.REPO_ROOT / "packs" / tier
+                shared = BUILD_PACKS.target_overrides(root, "modern")
+                exact = BUILD_PACKS.target_overrides(root, "26.4.1")
+                self.assertEqual(shared.keys(), exact.keys())
+                atlas = BUILD_PACKS.BLOCK_ATLAS
+                self.assertEqual(shared[atlas], exact[atlas])
+                self.assertEqual({"pack": {
+                    "min_format": [75, 0], "max_format": [104, 0],
+                    "description": BUILD_PACKS.PACK_DESCRIPTIONS[tier],
+                }}, json.loads(shared["pack.mcmeta"]))
+                self.assertIn(b"1.21.11 through 26.4.1", shared["README.txt"])
+                self.assertNotIn(b"Indium", shared["README.txt"])
+
     def test_modern_build_rejects_item_overrides_and_unexpected_format(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             meta = root / "pack.mcmeta"
             meta.write_text('{"pack":{"pack_format":34}}', encoding="utf-8")
-            with self.assertRaisesRegex(RuntimeError, "authored"):
-                BUILD_PACKS.target_overrides(root, "26.4.1")
+            for target in ("26.4.1", "modern"):
+                with self.assertRaisesRegex(RuntimeError, "authored"):
+                    BUILD_PACKS.target_overrides(root, target)
             meta.write_text('{"pack":{"pack_format":15,"supported_formats":[15,34]}}',
                             encoding="utf-8")
             (root / "assets/erydon/items").mkdir(parents=True)
-            with self.assertRaisesRegex(RuntimeError, "inherit native items"):
-                BUILD_PACKS.target_overrides(root, "26.4.1")
+            for target in ("26.4.1", "modern"):
+                with self.assertRaisesRegex(RuntimeError, "inherit native items"):
+                    BUILD_PACKS.target_overrides(root, target)
 
     def test_archive_is_deflated_deterministic_and_exact(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

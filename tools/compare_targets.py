@@ -6,7 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from build_packs import MODERN_TARGET, REPO_ROOT, TIERS, target_overrides
+from build_packs import EXACT_TARGET, MODERN_TARGET, REPO_ROOT, TIERS, target_overrides
 from texture_dedupe import logical_container_view, read_container
 
 
@@ -15,12 +15,12 @@ def logical(path: Path) -> dict[str, bytes]:
     return logical_container_view(entries, str(path))
 
 
-def verify(output: Path, tier: str) -> dict:
+def verify(output: Path, tier: str, target: str = EXACT_TARGET) -> dict:
     name = TIERS[tier]
     old = logical(output / name)
-    new = logical(output / MODERN_TARGET / name)
+    new = logical(output / target / name)
     root = REPO_ROOT / "packs" / tier
-    platform = target_overrides(root, MODERN_TARGET)
+    platform = target_overrides(root, target)
     if old.keys() != new.keys():
         raise ValueError(f"{tier} path mismatch: {sorted(old.keys() ^ new.keys())[:5]}")
     for path, value in platform.items():
@@ -41,6 +41,7 @@ def verify(output: Path, tier: str) -> dict:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output_dir", type=Path)
+    parser.add_argument("--target", choices=[EXACT_TARGET, MODERN_TARGET], default=EXACT_TARGET)
     args = parser.parse_args()
     for tier in TIERS:
-        print(json.dumps(verify(args.output_dir, tier), sort_keys=True))
+        print(json.dumps(verify(args.output_dir, tier, args.target), sort_keys=True))

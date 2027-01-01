@@ -38,7 +38,7 @@ jobs:
       - name: Build and verify both deterministic packs
         run: python tools/build_packs.py --output-dir dist
 
-      - name: Build isolated 26.4.1 packs and compare all logical resources
+      - name: Build shared Minecraft 1.21.11 through 26.4.1 packs and compare all logical resources
         run: |
-          python -B tools/build_packs.py --output-dir dist --target 26.4.1
-          python -B tools/compare_targets.py dist
+          python -B tools/build_packs.py --output-dir dist --target modern
+          python -B tools/compare_targets.py dist --target modern
