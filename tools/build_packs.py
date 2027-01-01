@@ -26,6 +26,9 @@ COMPATIBILITY_MARKER = Path("assets/erydon/erydon_collection_pack.json")
 FIXED_TIMESTAMP = (1980, 1, 1, 0, 0, 0)
 ARCHIVE_COMPRESSION = zipfile.ZIP_DEFLATED
 ARCHIVE_COMPRESSION_LEVEL = 6
+BLOCK_ATLAS = "assets/minecraft/atlases/blocks.json"
+MODERN_TARGET = "26.4.1"
+MODERN_FORMAT = [104, 0]  # version.json pack_version.resource_major / resource_minor
 ROOT_FILES = {"LICENSE.txt", "README.txt", "pack.mcmeta", "pack.png"}
 RULE_ROOT = Path("assets/minecraft/synapheia/erydon")
 TEXTURE_CTM_ROOT = Path("assets/minecraft/textures/optifine/ctm")
@@ -173,6 +176,7 @@ def validate_ctm_layout(pack_root: Path) -> dict[str, int]:
     if not texture_pngs:
         raise RuntimeError(f"No texture-rooted CTM PNGs found in {texture_root}")
 
+    tile_directories: set[str] = set()
     tile_references = 0
     missing: list[str] = []
     raw_references: list[str] = []
@@ -210,6 +214,9 @@ def validate_ctm_layout(pack_root: Path) -> dict[str, int]:
                     )
                     continue
                 target = pack_root / "assets" / namespace / f"{path}.png"
+                # The family mod owns the shared overlays and their atlas sources.
+                if not target.relative_to(pack_root).is_relative_to(SHARED_NATIVE_OVERLAY_ROOT):
+                    tile_directories.add(Path(path).parent.as_posix().removeprefix("textures/"))
                 if not target.is_file():
                     missing.append(
                         f"{property_path.relative_to(pack_root).as_posix()}: {token}"
@@ -229,7 +236,7 @@ def validate_ctm_layout(pack_root: Path) -> dict[str, int]:
             "Missing texture-rooted CTM tiles: " + "; ".join(missing[:3])
         )
 
-    atlas_path = pack_root / "assets/minecraft/atlases/blocks.json"
+    atlas_path = pack_root / BLOCK_ATLAS
     atlas = json.loads(atlas_path.read_text(encoding="utf-8"))
     atlas_directories = 0
     missing_atlas_directories: list[str] = []
@@ -239,9 +246,14 @@ def validate_ctm_layout(pack_root: Path) -> dict[str, int]:
         source_path = str(source.get("source", ""))
         if not source_path.startswith("optifine/ctm/"):
             continue
+        if source.get("prefix") != source_path + "/":
+            raise RuntimeError(f"Wrong CTM sprite prefix for {source_path}")
+        tile_directories.discard(source_path)
         atlas_directories += 1
         if not (pack_root / "assets/minecraft/textures" / source_path).is_dir():
             missing_atlas_directories.append(source_path)
+    if tile_directories:
+        raise RuntimeError(f"Tiles outside the block atlas: {sorted(tile_directories)[:3]}")
     if missing_atlas_directories:
         raise RuntimeError(
             "Missing CTM atlas directories: "
@@ -487,7 +499,51 @@ def validate_metadata(pack_root: Path, tier: str, archive_name: str) -> None:
         )
 
 
-def build_archive(pack_root: Path, files: list[Path], output: Path) -> None:
+def target_overrides(pack_root: Path, target: str) -> dict[str, bytes]:
+    """Render only platform files. Source, alias plans and tier art stay immutable."""
+    pack = json.loads((pack_root / "pack.mcmeta").read_bytes())["pack"]
+    if pack.get("pack_format") != 15 or pack.get("supported_formats") != [15, 34]:
+        raise RuntimeError("Expected the authored 1.20.1 through 1.21.1 range")
+    if target == "1.21.1":
+        return {}
+    if target != MODERN_TARGET:
+        raise ValueError(target)
+
+    # 26.4.1 separates the item atlas and uses client item definitions from
+    # the mods. These packs only replace item PNGs, never model bindings.
+    for pattern in ("items", "models/item", "atlases/items.json"):
+        if any((pack_root / "assets").glob(f"*/{pattern}")):
+            raise RuntimeError(f"Collection must inherit native {pattern}")
+    atlas = json.loads((pack_root / BLOCK_ATLAS).read_bytes())
+    for source in atlas["sources"]:
+        if source["type"] == "directory":
+            if not source["source"].startswith("optifine/ctm/"):
+                raise RuntimeError(f"Unexpected block atlas directory: {source}")
+        elif source["type"] != "filter":
+            raise RuntimeError(f"Unsupported block atlas source: {source}")
+        source["type"] = "minecraft:" + source["type"]
+
+    def encode(document: dict) -> bytes:
+        return (json.dumps(document, indent=2) + "\n").encode("utf-8")
+
+    readme = (pack_root / "README.txt").read_text(encoding="utf-8")
+    readme = readme.replace("1.20.1 through 1.21.1 resource-pack formats",
+                            "26.4.1 resource-pack format 104.0")
+    readme = readme.replace("- Indium may be needed when Sodium is installed\n", "")
+    return {
+        "pack.mcmeta": encode({"pack": {
+            "description": pack["description"],
+            "min_format": MODERN_FORMAT,
+            "max_format": MODERN_FORMAT,
+        }}),
+        BLOCK_ATLAS: encode(atlas),
+        "README.txt": readme.encode("utf-8"),
+    }
+
+
+def build_archive(pack_root: Path, files: list[Path], output: Path,
+                  overrides: dict[str, bytes] | None = None) -> None:
+    overrides = overrides or {}
     if output.exists():
         raise RuntimeError(f"Output already exists: {output}")
     with zipfile.ZipFile(
@@ -507,17 +563,22 @@ def build_archive(pack_root: Path, files: list[Path], output: Path) -> None:
             info.external_attr = (stat.S_IFREG | 0o644) << 16
             archive.writestr(
                 info,
-                path.read_bytes(),
+                overrides[relative] if relative in overrides else path.read_bytes(),
                 compress_type=ARCHIVE_COMPRESSION,
                 compresslevel=ARCHIVE_COMPRESSION_LEVEL,
             )
 
 
-def inspect_archive(pack_root: Path, files: list[Path], archive_path: Path) -> dict:
+def inspect_archive(pack_root: Path, files: list[Path], archive_path: Path,
+                    overrides: dict[str, bytes] | None = None) -> dict:
     expected_names = [path.relative_to(pack_root).as_posix() for path in files]
     source_hashes = {
         path.relative_to(pack_root).as_posix(): sha256_file(path) for path in files
     }
+    for name, data in (overrides or {}).items():
+        if name not in source_hashes:
+            raise RuntimeError(f"Missing platform file: {name}")
+        source_hashes[name] = hashlib.sha256(data).hexdigest().upper()
     with zipfile.ZipFile(archive_path, "r") as archive:
         infos = archive.infolist()
         names = [info.filename for info in infos]
@@ -552,6 +613,8 @@ def inspect_archive(pack_root: Path, files: list[Path], archive_path: Path) -> d
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--target", choices=["1.21.1", MODERN_TARGET], default="1.21.1",
+                        help="Keep the original 15–34 build or emit a 26.4.1 subdirectory.")
     parser.add_argument(
         "--texture-dedupe",
         action=argparse.BooleanOptionalAction,
@@ -578,6 +641,11 @@ def main() -> int:
                 f"Output directory must not overlap authored {tier} sources: "
                 f"{output_dir}"
             )
+    if args.target == MODERN_TARGET:
+        output_dir = (output_dir / MODERN_TARGET).resolve()
+        for tier in TIERS:
+            if paths_overlap(output_dir, (repo_root / "packs" / tier).resolve()):
+                raise RuntimeError(f"Target directory overlaps authored sources: {output_dir}")
     output_dir.mkdir(parents=True, exist_ok=True)
     deduplicated_tiers = set(PLAN_NAMES) if args.texture_dedupe else set()
     if not deduplicated_tiers:
@@ -589,6 +657,7 @@ def main() -> int:
     report: dict[str, object] = {
         "status": "passed",
         "version": VERSION,
+        "target": args.target,
         "mode": build_mode,
         "compression": "ZIP_DEFLATED",
         "compression_level": ARCHIVE_COMPRESSION_LEVEL,
@@ -599,6 +668,7 @@ def main() -> int:
         pack_root = repo_root / "packs" / tier
         validate_metadata(pack_root, tier, archive_name)
         ctm_layout = validate_ctm_layout(pack_root)
+        overrides = target_overrides(pack_root, args.target)
         source_files = collect_files(pack_root)
         physical_files = packaged_files(pack_root, source_files)
         before = source_snapshot(pack_root, source_files)
@@ -639,10 +709,10 @@ def main() -> int:
                     stage_root,
                     collect_files(stage_root),
                 )
-                build_archive(stage_root, staged_files, output)
-                build_archive(stage_root, staged_files, repro)
-                first = inspect_archive(stage_root, staged_files, output)
-                second = inspect_archive(stage_root, staged_files, repro)
+                build_archive(stage_root, staged_files, output, overrides)
+                build_archive(stage_root, staged_files, repro, overrides)
+                first = inspect_archive(stage_root, staged_files, output, overrides)
+                second = inspect_archive(stage_root, staged_files, repro, overrides)
                 if first != second or not files_are_identical(output, repro):
                     raise RuntimeError(
                         f"{tier} builds are not byte-for-byte reproducible"
@@ -650,7 +720,7 @@ def main() -> int:
                 repro.unlink()
 
                 baseline_control = temporary_root / "physical-control.zip"
-                build_archive(pack_root, physical_files, baseline_control)
+                build_archive(pack_root, physical_files, baseline_control, overrides)
                 baseline_bytes = baseline_control.stat().st_size
                 if first["bytes"] >= baseline_bytes:
                     raise RuntimeError(
@@ -690,10 +760,10 @@ def main() -> int:
                     "historical_comparison": historical_comparison,
                 }
         else:
-            build_archive(pack_root, physical_files, output)
-            build_archive(pack_root, physical_files, repro)
-            first = inspect_archive(pack_root, physical_files, output)
-            second = inspect_archive(pack_root, physical_files, repro)
+            build_archive(pack_root, physical_files, output, overrides)
+            build_archive(pack_root, physical_files, repro, overrides)
+            first = inspect_archive(pack_root, physical_files, output, overrides)
+            second = inspect_archive(pack_root, physical_files, repro, overrides)
             if first != second or not files_are_identical(output, repro):
                 raise RuntimeError(
                     f"{tier} builds are not byte-for-byte reproducible"

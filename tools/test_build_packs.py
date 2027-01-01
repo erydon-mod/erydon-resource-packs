@@ -60,6 +60,38 @@ class BuildPacksTest(unittest.TestCase):
                 self.assertIn("erydon", signal)
                 self.assertIn(f"{tier} resource pack", signal)
 
+    def test_target_metadata_and_atlas_leave_native_items_and_tier_art_alone(self):
+        for tier in BUILD_PACKS.TIERS:
+            root = BUILD_PACKS.REPO_ROOT / "packs" / tier
+            before = (root / "pack.mcmeta").read_bytes()
+            self.assertEqual({}, BUILD_PACKS.target_overrides(root, "1.21.1"))
+            changes = BUILD_PACKS.target_overrides(root, "26.4.1")
+            atlas = "assets/minecraft/atlases/blocks.json"
+            self.assertEqual({"pack.mcmeta", "README.txt", atlas}, changes.keys())
+            self.assertEqual({"pack": {
+                "min_format": [104, 0], "max_format": [104, 0],
+                "description": BUILD_PACKS.PACK_DESCRIPTIONS[tier],
+            }}, json.loads(changes["pack.mcmeta"]))
+            self.assertIn(b"26.4.1", changes["README.txt"])
+            sources = json.loads((root / atlas).read_bytes())["sources"]
+            for entry in sources:
+                entry["type"] = "minecraft:" + entry["type"]
+            self.assertEqual(sources, json.loads(changes[atlas])["sources"])
+            self.assertEqual(before, (root / "pack.mcmeta").read_bytes())
+
+    def test_modern_build_rejects_item_overrides_and_unexpected_format(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            meta = root / "pack.mcmeta"
+            meta.write_text('{"pack":{"pack_format":34}}', encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "authored"):
+                BUILD_PACKS.target_overrides(root, "26.4.1")
+            meta.write_text('{"pack":{"pack_format":15,"supported_formats":[15,34]}}',
+                            encoding="utf-8")
+            (root / "assets/erydon/items").mkdir(parents=True)
+            with self.assertRaisesRegex(RuntimeError, "inherit native items"):
+                BUILD_PACKS.target_overrides(root, "26.4.1")
+
     def test_archive_is_deflated_deterministic_and_exact(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -162,6 +194,15 @@ class BuildPacksTest(unittest.TestCase):
             self.assertEqual(1, result["property_files"])
             self.assertEqual(1, result["tile_references"])
             self.assertEqual(1, result["texture_pngs"])
+
+            original = atlas.read_bytes()
+            atlas.write_bytes(b'{"sources":[]}')
+            with self.assertRaisesRegex(RuntimeError, "outside the block atlas"):
+                BUILD_PACKS.validate_ctm_layout(pack)
+            atlas.write_bytes(original.replace(b'proof/', b'wrong/'))
+            with self.assertRaisesRegex(RuntimeError, "sprite prefix"):
+                BUILD_PACKS.validate_ctm_layout(pack)
+            atlas.write_bytes(original)
 
             for root in ("minecraft/optifine/ctm", "other/mcpatcher/ctm", "other/synapheia/erydon",
                          "minecraft/synapheia/erydon_extra"):

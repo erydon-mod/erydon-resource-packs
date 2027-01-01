@@ -22,7 +22,9 @@ their own native 16x resources, so neither optional pack is required.
 The single shared 64x overlay colour, normal, and specular set is supplied by
 the family mods and is deliberately not overridden by either resource-pack ZIP.
 
-The current packs target Minecraft 1.20.1 through 1.21.1 resource-pack formats.
+The default build targets Minecraft 1.20.1 through 1.21.1 (formats 15–34).
+A separate 26.4.1 build uses resource format 104.0. Use just one resolution
+from the directory for your game version.
 The `compat3` filename component and pack marker identify family compatibility
 generation 3 independently from this pack's semantic release version.
 The asset format remains at generation 2. Use matching compat3 packs and mods
@@ -66,6 +68,23 @@ packaged logical path with physical source bytes, checks CTM layout and
 properties, and verifies the sources remain unchanged. It requires the
 deduplicated ZIP to be smaller than its physical control and reports the
 difference from the historical release artifact where a comparison is available.
+
+### Minecraft 26.4.1
+
+After the default build, run both commands from this same checkout.
+
+```sh
+python -B tools/build_packs.py --output-dir dist --target 26.4.1
+python -B tools/compare_targets.py dist
+```
+
+The second build uses `dist/26.4.1/` with the same recognised filenames,
+marker and artwork. It emits exact minimum and maximum resource versions,
+namespaces the block atlas sources and preserves the PBR filter. The separate
+item atlas and client item definitions come from Minecraft and the mods.
+The shared overlay sprites and their atlas entries also come from the mods.
+The comparison resolves virtual aliases and checks every path and byte,
+allowing only the expected metadata, atlas and README transformations.
 
 Use `--no-texture-dedupe` with the build command to create non-aliased physical
 fallback ZIPs for matching compat3 builds. This writes the same release filenames, so
