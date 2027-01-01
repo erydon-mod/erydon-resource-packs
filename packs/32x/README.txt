@@ -1,7 +1,7 @@
 ERYDON 32x Resource Pack
 ========================
 
-Release file: ERYDON-Collection-32x-compat3-v1.7.2.zip
+Release file: ERYDON-Collection-32x-compat3-v1.8.0.zip
 
 This is the unified 32x visual pack for ERYDON, ERYDON Themelios and Daedalon.
 It works with any compatible subset of those mods and contains detailed
